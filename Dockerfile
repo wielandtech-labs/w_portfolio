@@ -10,11 +10,11 @@ COPY . .
 RUN npm run check && npm run build
 
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine
-# nginx-unprivileged's newest tag (1.31.7-alpine, built 2026-10-19) ships
-# brotli-libs 1.2.0-r1 (CVE-2026-111497, fixed in 1.2.1-r0). Drop these three
-# lines once a rebuilt tag carries the fix.
+# nginx-unprivileged tags lag Alpine security fixes (1.31.7-alpine, built
+# 2026-10-19, ships vulnerable brotli-libs, libexpat and libxml2), so upgrade
+# every Alpine package at build time rather than wait for a rebuilt tag.
 USER root
-RUN apk upgrade --no-cache brotli-libs
+RUN apk upgrade --no-cache
 USER 101
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
