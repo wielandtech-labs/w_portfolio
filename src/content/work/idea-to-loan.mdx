@@ -38,7 +38,7 @@ stage runs first, so the costly ones only run for an idea that passed and a buye
   caption="The free check comes before the paywall. Research and writing only start once the payment is confirmed."
   steps={[
     { label: 'Vet', detail: 'free verdict, with reasons' },
-    { label: 'Checkout', detail: 'Stripe · $5', highlight: true },
+    { label: 'Checkout', detail: 'Stripe Checkout', highlight: true },
     { label: 'Research', detail: 'live web search and fetch' },
     { label: 'Write', detail: 'eight fixed sections, numbered sources' },
     { label: 'Export', detail: 'web page, PDF, Word' },
@@ -73,10 +73,10 @@ stage runs first, so the costly ones only run for an idea that passed and a buye
   buyer's redirect, in either order. Both paths call one function that moves the job out of
   "awaiting payment" with a compare-and-set update. Whichever arrives second changes nothing.
   A second payment for the same job, say from two checkout tabs, is refunded automatically.
-- **Spend that can't run away.** Every stage records its tokens, searches and estimated cost in
-  a ledger. A job that passes its cost cap is stopped and refunded. A monthly budget ceiling
-  turns new submissions away before the ledger can cross it, counting the jobs still in
-  flight.
+- **Spend with a ceiling.** Every stage records its tokens, searches and estimated cost in a
+  ledger. A job that passes its cost cap is stopped and refunded. The cap is checked between
+  API calls, so a single call can overshoot it. A monthly budget turns new submissions away
+  once the month's ledger, plus a full cap for every job still in flight, would cross it.
 - **Model output is untrusted.** The research reads arbitrary web pages, so the proposal text
   is treated like user input. The markdown is sanitised before it's rendered. The PDF renderer
   gets a fetcher that refuses every URL, so nothing in a proposal can make the server open a
@@ -88,9 +88,7 @@ stage runs first, so the costly ones only run for an idea that passed and a buye
 - Live at **ideatoloan.com** and taking payments. There's a
   [sample proposal](https://ideatoloan.com/sample), written for an invented laundromat, that
   shows the format.
-- The check is free, the proposal is $5, and a job that fails to generate refunds itself.
-- An eval harness for the vet and writing stages is built: labelled ideas for the verdict, and
-  a blind pairwise judge for proposals against a frozen baseline. Its first paid baseline run
-  hasn't happened yet, so there are no numbers to quote.
+- The check is free, and a paid job that fails to generate is refunded without anyone
+  stepping in.
 - Ships like everything else on the [homelab](/work/homelab/): a review app for every pull
   request, then production through Flux.
