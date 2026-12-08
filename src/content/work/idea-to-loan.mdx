@@ -1,0 +1,96 @@
+---
+title: Idea to Loan
+slug: idea-to-loan
+tagline: Describe a business idea and an AI check says, for free, whether it holds up and why. For $5 it researches the market on the live web and writes a draft loan proposal with numbered sources.
+year: '2026'
+status: live
+role: 'Sole developer: product, build, ops'
+stack: [FastAPI, PostgreSQL, Claude API, Stripe, Jinja, WeasyPrint, Kubernetes, Flux]
+links:
+  live: https://ideatoloan.com
+cover: ../../assets/covers/idea-to-loan.svg
+coverAlt: A short note with an arrow pointing to a document of eight numbered sections, the seventh highlighted.
+metric:
+  value: '$5'
+  label: per proposal, after a free check
+order: 2
+---
+
+import Flow from '../../components/Flow.astro';
+
+## Problem
+
+A bank wants a business idea in writing: the market, the competitors by name, what it costs to
+start, a forecast, how much is being asked for and how it gets paid back. Most people with an
+idea have never written one of those. A chat model will produce something that looks like one,
+but without sources, and it rarely starts by saying the idea is weak.
+
+Selling that as a product adds problems of its own. Every job spends real API money and takes
+minutes, not milliseconds. The buyer pays before the expensive part runs. And the text that
+ends up on the page was written by a model that has just read whatever the web served it.
+
+## Approach
+
+One FastAPI service, one Postgres database, and a pipeline of three Claude stages. The free
+stage runs first, so the costly ones only run for an idea that passed and a buyer who paid.
+
+<Flow
+  caption="The free check comes before the paywall. Research and writing only start once the payment is confirmed."
+  steps={[
+    { label: 'Vet', detail: 'free verdict, with reasons' },
+    { label: 'Checkout', detail: 'Stripe · $5', highlight: true },
+    { label: 'Research', detail: 'live web search and fetch' },
+    { label: 'Write', detail: 'eight fixed sections, numbered sources' },
+    { label: 'Export', detail: 'web page, PDF, Word' },
+  ]}
+  note="A paid job that fails to generate is refunded automatically."
+/>
+
+- **A straight answer first.** The vet stage looks at the idea the way a cautious loan officer
+  would: can it work, who pays, is anything a deal-breaker. It returns a verdict with reasons.
+  A no comes with ways to make the idea stronger and costs nothing. Only a pass can be paid for.
+- **Research with sources.** The research stage searches and reads the live web for the market,
+  named competitors, typical startup costs and licensing rules. The writing stage works from
+  that dossier, and the last section lists every page the research used, numbered.
+- **The same eight sections every time.** Executive summary, business description, market
+  analysis, competitive landscape, marketing and operations, financial projections, funding
+  request and repayment plan, sources. The web page is also the PDF, rendered under its print
+  styles, so the two can't drift apart.
+- **Plain pages.** Server-rendered Jinja templates and one hand-written stylesheet, with no
+  build step and no web fonts. Progress streams to the job page as each stage finishes, and the
+  page falls back to polling if the stream fails.
+- **It sells a draft, not a loan.** There is no lender behind it and no promise of funding. The
+  headline is a pun, "Have a million dollar idea? Take it to the bank!", so the line under it,
+  the terms and the top of every proposal say plainly what is being sold.
+
+## Hard parts
+
+- **Jobs that survive a restart.** A job runs for minutes on a single replica that gets
+  redeployed whenever I merge. Each stage stores its result when it completes, and a completed
+  stage is skipped on the next run. At startup, interrupted jobs are requeued, so a job picks up
+  at the stage it was in and the finished stages aren't paid for again.
+- **Paid means run once.** Stripe reports a payment twice, through a webhook and through the
+  buyer's redirect, in either order. Both paths call one function that moves the job out of
+  "awaiting payment" with a compare-and-set update. Whichever arrives second changes nothing.
+  A second payment for the same job, say from two checkout tabs, is refunded automatically.
+- **Spend that can't run away.** Every stage records its tokens, searches and estimated cost in
+  a ledger. A job that passes its cost cap is stopped and refunded. A monthly budget ceiling
+  turns new submissions away before the ledger can cross it, counting the jobs still in
+  flight.
+- **Model output is untrusted.** The research reads arbitrary web pages, so the proposal text
+  is treated like user input. The markdown is sanitised before it's rendered. The PDF renderer
+  gets a fetcher that refuses every URL, so nothing in a proposal can make the server open a
+  connection or a file. A test proves that against a canary server: a document full of image,
+  stylesheet and font references has to produce zero requests.
+
+## Outcome
+
+- Live at **ideatoloan.com** and taking payments. There's a
+  [sample proposal](https://ideatoloan.com/sample), written for an invented laundromat, that
+  shows the format.
+- The check is free, the proposal is $5, and a job that fails to generate refunds itself.
+- An eval harness for the vet and writing stages is built: labelled ideas for the verdict, and
+  a blind pairwise judge for proposals against a frozen baseline. Its first paid baseline run
+  hasn't happened yet, so there are no numbers to quote.
+- Ships like everything else on the [homelab](/work/homelab/): a review app for every pull
+  request, then production through Flux.

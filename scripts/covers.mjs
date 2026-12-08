@@ -106,6 +106,25 @@ function cameras() {
   return s;
 }
 
+function proposal() {
+  // An idea on the left, the eight-section draft it becomes on the right.
+  // Fixed widths, no PRNG: the shared sequence above stays as it is.
+  const MONO = "'JetBrains Mono', Consolas, monospace";
+  let s = `<rect x="760" y="270" width="200" height="150" fill="#0b0f14" stroke="${A2}" stroke-width="3"/>`;
+  [140, 120, 76].forEach((w, i) => {
+    s += `<rect x="790" y="${306 + i * 34}" width="${w}" height="10" fill="${A2}" fill-opacity="0.55"/>`;
+  });
+  s += `<path d="M984 345H1056M1036 325L1060 345L1036 365" fill="none" stroke="${A}" stroke-width="6"/>`;
+  s += `<rect x="1090" y="90" width="410" height="540" fill="#0b0f14" stroke="${A2}" stroke-width="3"/>`;
+  const widths = [250, 210, 270, 230, 190, 260, 240, 150];
+  widths.forEach((w, i) => {
+    const y = 128 + i * 60, ask = i === 6;
+    s += `<text x="1118" y="${y + 20}" font-family="${MONO}" font-size="22" font-weight="700" fill="${ask ? A : MU}">0${i + 1}</text>`;
+    s += `<rect x="1172" y="${y}" width="${w}" height="22" fill="${ask ? A : A2}" fill-opacity="${ask ? 1 : 0.35}"/>`;
+  });
+  return s;
+}
+
 const covers = {
   'warn-index': frame('WARN Index', 'SELF-HEALING SCRAPERS · 48 JURISDICTIONS', bars()),
   r12d: frame('r12d', 'QR STICKERS · SHORT LINKS · INVENTORY', qr(900, 110, 25, 22, 0.5)),
@@ -114,6 +133,7 @@ const covers = {
   // Site-wide Open Graph image (not a case study).
   default: frame('WielandTech', 'BUILT AND RUN BY RAPHAEL WIELAND', bars()),
   'flock-camera-map': frame('Flock camera map', 'LICENSE PLATE READERS · 336K DEVICES', cameras()),
+  'idea-to-loan': frame('Idea to Loan', 'FREE IDEA CHECK · WEB RESEARCH · DRAFT PROPOSAL', proposal()),
 };
 
 for (const [name, svg] of Object.entries(covers)) writeFileSync(join(out, `${name}.svg`), svg);

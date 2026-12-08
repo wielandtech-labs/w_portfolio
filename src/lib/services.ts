@@ -62,6 +62,6 @@ export const services: Service[] = [
       'Rate limits, retries and cost controls',
     ],
     engagement: 'Short discovery to find the right use case, then a fixed-scope build.',
-    proof: { slug: 'warn-index', label: 'WARN Index enrichment' },
+    proof: { slug: 'idea-to-loan', label: 'Idea to Loan' },
   },
 ];
