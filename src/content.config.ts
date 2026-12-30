@@ -20,7 +20,8 @@ const work = defineCollection({
       cover: image(),
       coverAlt: z.string(),
       // The one number a work row leads with, e.g. { value: '48', label: 'jurisdictions' }.
-      metric: z.object({ value: z.string(), label: z.string() }),
+      // `live` names a w_tech /api/metrics/ card whose count replaces the value in the browser.
+      metric: z.object({ value: z.string(), label: z.string(), live: z.enum(['merged_prs']).optional() }),
       order: z.number().int(),
     }),
 });

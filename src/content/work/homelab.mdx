@@ -11,8 +11,9 @@ links:
 cover: ../../assets/covers/homelab.svg
 coverAlt: Diagram of connected cluster nodes.
 metric:
-  value: '1,300'
+  value: '2,472'
   label: merged pull requests
+  live: merged_prs
 order: 3
 ---
 
@@ -88,7 +89,7 @@ cluster by hand.
 ## Outcome
 
 The service levels at the top of this page are live data from this cluster. As of this writing it runs
-**4 nodes (three bare-metal, one GPU), ~85 deployments and ~150 pods**. It hosts 12 apps wired for review apps. The platform repo has
-**1,300 merged pull requests**, about 150 of them review-app deploys. Every cluster change goes through Git.
+**4 nodes (three bare-metal, one GPU), ~85 deployments and ~150 pods**. It hosts 12 apps wired for review apps. Every cluster change goes
+through Git: about 700 of the platform repo's merged pull requests, counted at the top of this page, are review-app deploys.
 
 It is also more expensive and less reliable than the cloud.

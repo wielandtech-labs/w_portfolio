@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import LiveMetric from './LiveMetric.astro';
 
 // One case study as a full-width status row: number, name and tagline, its
 // headline metric, live status and stack. The whole row is the link.
@@ -27,7 +28,7 @@ const num = String(index + 1).padStart(2, '0');
       <p class="mt-2 max-w-xl text-[0.95rem] leading-snug text-muted">{tagline}</p>
     </div>
     <p class="col-start-2 sm:col-start-3 sm:row-start-1 sm:text-right">
-      <span class="display block text-4xl sm:text-5xl">{metric.value}</span>
+      <span class="display block text-4xl sm:text-5xl"><LiveMetric metric={metric} /></span>
       <span class="label">{metric.label}</span>
     </p>
     <div class="col-start-2 flex flex-col gap-2 lg:col-start-4 lg:row-start-1 lg:items-end">

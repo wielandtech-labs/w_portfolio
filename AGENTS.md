@@ -123,6 +123,10 @@ windows; request counts include our own uptime probes); `homelab` shows the
 whole cluster. A new case study needs an entry in w_tech's `PROJECTS` first, or
 its panel says "Live stats unavailable".
 
+`metric.live` in a case study's frontmatter (`LiveMetric.astro`) replaces its
+headline number with that `/api/metrics/` card's `count`. `homelab` uses
+`merged_prs.count`; the written value is the fallback.
+
 ## Content
 
 Case studies are `src/content/work/*.mdx` (schema in
