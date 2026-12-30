@@ -1,0 +1,32 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+// A case study's headline number. With `metric.live` the script swaps in the
+// current value from w_tech's /api/metrics/; the written value stays if that
+// has none, so keep it roughly current.
+interface Props {
+  metric: CollectionEntry<'work'>['data']['metric'];
+}
+const { metric } = Astro.props;
+---
+
+<span data-live-metric={metric.live}>{metric.value}</span>
+
+<script>
+  const els = document.querySelectorAll<HTMLElement>('[data-live-metric]');
+  if (els.length) {
+    try {
+      const res = await fetch('/api/metrics/', {
+        signal: AbortSignal.timeout(6_000),
+        headers: { Accept: 'application/json' },
+      });
+      const metrics = (await res.json()) as Record<string, { count?: number } | null>;
+      els.forEach((el) => {
+        const count = metrics[el.dataset.liveMetric!]?.count;
+        if (count) el.textContent = count.toLocaleString('en-US');
+      });
+    } catch {
+      // Unavailable: the written value is still true
+    }
+  }
+</script>

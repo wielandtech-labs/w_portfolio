@@ -4,6 +4,7 @@ import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import Tag from '../../components/Tag.astro';
 import CTA from '../../components/CTA.astro';
+import LiveMetric from '../../components/LiveMetric.astro';
 import LiveStats from '../../components/LiveStats.astro';
 import { getWork } from '../../lib/work';
 import { breadcrumbs, graph, organization, person } from '../../lib/schema';
@@ -54,7 +55,7 @@ const jsonLd = graph(
         <p class="mt-5 max-w-2xl text-lg leading-snug text-muted">{tagline}</p>
       </div>
       <p class="lg:text-right">
-        <span class="display block text-7xl sm:text-8xl">{metric.value}</span>
+        <span class="display block text-7xl sm:text-8xl"><LiveMetric metric={metric} /></span>
         <span class="label">{metric.label}</span>
       </p>
     </header>
