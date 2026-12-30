@@ -108,7 +108,8 @@ reads in a contract test (`ClusterMetricsViewTests.test_w_portfolio_contract`):
 `availability.{percentage,services,slo_met,state,daily}`, `deployments.{healthy,total}`,
 `pods.count`, `nodes.{count,ready}`, `traffic.requests_per_second`,
 `latency.p99_ms`, `error_rate.percentage`, `cpu.percentage`,
-`memory.percentage`, `database.{size_mb,databases}`. `latency.p99_ms` is the
+`memory.percentage`, `database.{size_mb,databases}`, and per case study
+`projects.<slug>.{availability,latency,traffic,error_rate,memory}`. `latency.p99_ms` is the
 interpolated p99 over Traefik's 25 ms–5 s buckets (set in w_homelab), and
 `null` past 5 s. `availability.daily` (30 rolling 24h
 values, oldest first) draws the SLO graph; while it's missing the graph shows
@@ -116,6 +117,11 @@ an empty frame. A card is `null` when its query failed. When
 you read a new field, add it to that test in w_tech. Because every
 environment reads prod w_tech, a new field must be live there before this
 site's review app can show it.
+
+Each `live` case study page shows its own SLOs from `projects.<slug>` (24 h
+windows; request counts include our own uptime probes); `homelab` shows the
+whole cluster. A new case study needs an entry in w_tech's `PROJECTS` first, or
+its panel says "Live stats unavailable".
 
 ## Content
 

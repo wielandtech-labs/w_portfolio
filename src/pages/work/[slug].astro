@@ -4,6 +4,7 @@ import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import Tag from '../../components/Tag.astro';
 import CTA from '../../components/CTA.astro';
+import LiveStats from '../../components/LiveStats.astro';
 import { getWork } from '../../lib/work';
 import { breadcrumbs, graph, organization, person } from '../../lib/schema';
 
@@ -91,6 +92,19 @@ const jsonLd = graph(
     </dl>
 
     <Image src={cover} alt={coverAlt} loading="eager" class="mt-8 aspect-[16/9] w-full border-[3px] border-fg object-cover" />
+
+    {
+      status === 'live' && (
+        <LiveStats headingId="slo-heading" project={slug === 'homelab' ? undefined : slug} class="mt-8">
+          <h2 id="slo-heading" class="display text-3xl sm:text-5xl">Service levels</h2>
+          <p class="mt-4 max-w-xl leading-snug text-muted">
+            {slug === 'homelab'
+              ? 'The whole cluster this site runs on: availability over 30 days, golden signals over the last 5 minutes, and what is running right now.'
+              : 'Measured in production against three SLOs: 99.9% availability over 30 days, p99 latency within 1 s, and 5xx errors within 0.5% of requests. Latency, requests and errors cover the last 24 hours.'}
+          </p>
+        </LiveStats>
+      )
+    }
 
     <div class="prose mt-4">
       <Content />

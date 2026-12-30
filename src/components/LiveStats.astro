@@ -1,17 +1,31 @@
 ---
 import StatTile from './StatTile.astro';
 
-// The home page hero: the headline (slot) beside 30-day availability, over a
-// ruled grid of the other cluster numbers: the four golden signals in a row,
-// availability per day across the 30-day SLO window, then the platform. The
-// page leads with proof.
+// The slot beside 30-day availability, over a ruled grid of the other numbers:
+// the four golden signals in a row, availability per day across the 30-day SLO
+// window, then (cluster only) the platform. Without `project` it shows the
+// whole cluster: the home page hero leads with proof. With a case study's slug
+// it shows that app's own SLOs. The slot must hold the #<headingId> heading.
 // Data: w_tech's /api/metrics/ (Prometheus); see AGENTS.md "Live stats".
-const signals = [
-  { stat: 'latency', label: 'Latency · p99' },
-  { stat: 'traffic', label: 'Requests / sec' },
-  { stat: 'error_rate', label: 'Errors · 5xx' },
-  { stat: 'cpu', label: 'Saturation · CPU' },
-];
+interface Props {
+  headingId: string;
+  project?: string;
+  class?: string;
+}
+const { headingId, project, class: className } = Astro.props;
+const signals = project
+  ? [
+      { stat: 'latency', label: 'Latency · p99' },
+      { stat: 'traffic', label: 'Requests' },
+      { stat: 'error_rate', label: 'Errors · 5xx' },
+      { stat: 'memory', label: 'Memory used' },
+    ]
+  : [
+      { stat: 'latency', label: 'Latency · p99' },
+      { stat: 'traffic', label: 'Requests / sec' },
+      { stat: 'error_rate', label: 'Errors · 5xx' },
+      { stat: 'cpu', label: 'Saturation · CPU' },
+    ];
 const platform = [
   { stat: 'deployments', label: 'Deployments healthy' },
   { stat: 'pods', label: 'Pods running' },
@@ -20,7 +34,7 @@ const platform = [
 ];
 ---
 
-<section data-live-stats aria-labelledby="hero-heading" class="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
+<section data-live-stats data-project={project} aria-labelledby={headingId} class={className}>
   <div class="grid border-[3px] border-fg lg:grid-cols-3">
     <div class="p-5 sm:p-8 lg:col-span-2">
       <slot />
@@ -28,7 +42,7 @@ const platform = [
     <dl data-slo-panel class="flex flex-col justify-between gap-6 border-t-[3px] border-fg bg-surface p-5 text-fg sm:p-8 lg:border-t-0 lg:border-l-[3px]">
       <div>
         <dt class="font-mono text-xs font-bold tracking-widest uppercase">Live from the homelab</dt>
-        <dd class="mt-1 text-sm font-semibold">The cluster this site runs on, right now.</dd>
+        <dd class="mt-1 text-sm font-semibold">{project ? 'This app in production, right now.' : 'The cluster this site runs on, right now.'}</dd>
       </div>
       <div>
         <dt class="font-mono text-xs font-bold tracking-widest uppercase">Availability · 30 days</dt>
@@ -60,29 +74,41 @@ const platform = [
       <span>30 days ago</span><span>today</span>
     </div>
   </figure>
-  <dl class="grid grid-cols-2 gap-[3px] border-x-[3px] border-b-[3px] border-fg bg-fg sm:grid-cols-4">
-    {platform.map((t) => <StatTile {...t} />)}
-  </dl>
+  {
+    !project && (
+      <dl class="grid grid-cols-2 gap-[3px] border-x-[3px] border-b-[3px] border-fg bg-fg sm:grid-cols-4">
+        {platform.map((t) => <StatTile {...t} />)}
+      </dl>
+    )
+  }
   <p class="mt-3 flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted">
     <span class="inline-block size-2 bg-border" data-stats-dot aria-hidden="true"></span>
     <span data-stats-status role="status" aria-live="polite">Loading live stats…</span>
     <span data-stats-updated></span>
-    <a href="/work/homelab/" class="ml-auto font-bold text-fg underline decoration-accent decoration-2 underline-offset-2">How it's built &rarr;</a>
+    <a href="/work/homelab/#approach" class="ml-auto font-bold text-fg underline decoration-accent decoration-2 underline-offset-2">How it's built &rarr;</a>
   </p>
 </section>
 
 <script>
   // Polls the homelab metrics (same-origin; nginx proxies to w_tech) and
   // fills the StatTiles. Failure leaves the layout intact with a message.
+  type Availability = {
+    percentage: number;
+    slo_met?: number | null;
+    state?: 'healthy' | 'at_risk' | 'breached';
+    // rolling 24h availability, oldest first; absent from an older w_tech
+    daily?: number[] | null;
+  };
+  type Project = {
+    availability: Availability | null;
+    // p99_ms is null past Traefik's top bucket (5 s)
+    latency: { p99_ms: number | null; slo_ms: number; within_slo: boolean } | null;
+    traffic: { requests_24h: number } | null;
+    error_rate: { percentage: number; slo_percentage: number; within_slo: boolean } | null;
+    memory: { percentage: number } | null;
+  };
   type Metrics = {
-    availability?: {
-      percentage: number;
-      services: number;
-      slo_met?: number | null;
-      state?: 'healthy' | 'at_risk' | 'breached';
-      // rolling 24h availability, oldest first; absent from an older w_tech
-      daily?: number[] | null;
-    } | null;
+    availability?: (Availability & { services: number }) | null;
     deployments?: { total: number; healthy: number } | null;
     pods?: { count: number } | null;
     nodes?: { count: number; ready?: number | null } | null;
@@ -92,6 +118,7 @@ const platform = [
     cpu?: { percentage: number } | null;
     memory?: { percentage: number } | null;
     database?: { size_mb: number; databases: number } | null;
+    projects?: Record<string, Project>;
   };
 
   const POLL_MS = 30_000;
@@ -187,20 +214,37 @@ const platform = [
       graph.setAttribute('aria-label', `Daily availability, last ${days.length} days: ${met} met the 99.9% SLO; ${summary}.`);
     };
 
-    const render = (m: Metrics) => {
-      // A card is null when its query failed; never leave its old number up.
-      tiles.forEach((t) => setText(t, '—'));
-      // A count-up from 0% would flash "failing" numbers, so this one is static.
-      const a = m.availability;
+    // A count-up from 0% would flash "failing" numbers, so this one is static.
+    const setAvailability = (a: Availability | null | undefined, detail: (slo: string) => string) => {
       setPanel(a?.state);
       setGraph(a?.daily);
-      if (a) {
-        const services = `across ${a.services} monitored services`;
-        // slo_met is absent (not null) from a w_tech that predates the SLO tiers
-        const slo =
-          a.slo_met === undefined ? '' : a.slo_met === null ? 'Below the 99% SLO\n' : `Meets the ${a.slo_met}% SLO\n`;
-        setText('availability', availability(a.percentage), slo + services);
+      if (!a) return;
+      // slo_met is absent (not null) from a w_tech that predates the SLO tiers
+      const slo =
+        a.slo_met === undefined ? '' : a.slo_met === null ? 'Below the 99% SLO\n' : `Meets the ${a.slo_met}% SLO\n`;
+      setText('availability', availability(a.percentage), detail(slo));
+    };
+
+    const renderProject = (p: Project) => {
+      const slo = (target: string, met: boolean) => `${met ? 'meets' : 'misses'} ${target} SLO`;
+      // Projects are held to 99.9%, so a lower tier is a miss, not a lesser pass
+      const met = p.availability?.state === 'healthy';
+      setAvailability(p.availability, () => `${met ? 'Meets' : 'Misses'} the 99.9% SLO\nchecked at its public URL`);
+      if (p.latency) {
+        const { p99_ms, slo_ms, within_slo } = p.latency;
+        setText('latency', p99_ms === null ? '> 5 s' : duration(p99_ms), slo(`${slo_ms / 1000} s`, within_slo));
       }
+      if (p.traffic)
+        setNumber('traffic', p.traffic.requests_24h, (x) => Math.round(x).toLocaleString('en-US'), 'incl. our probes');
+      if (p.error_rate) {
+        const { percentage, slo_percentage, within_slo } = p.error_rate;
+        setText('error_rate', `${percentage.toFixed(2)}%`, slo(`${slo_percentage}%`, within_slo));
+      }
+      if (p.memory) setNumber('memory', p.memory.percentage, (x) => `${int(x)}%`, 'of its limit');
+    };
+
+    const renderCluster = (m: Metrics) => {
+      setAvailability(m.availability, (slo) => `${slo}across ${m.availability?.services} monitored services`);
       if (m.deployments)
         setNumber('deployments', m.deployments.healthy, int, `of ${m.deployments.total}`);
       if (m.pods) setNumber('pods', m.pods.count, int);
@@ -213,6 +257,19 @@ const platform = [
       if (m.cpu)
         setNumber('cpu', m.cpu.percentage, (x) => `${int(x)}%`, m.memory ? `memory ${int(m.memory.percentage)}%` : '');
       if (m.database) setText('database', size(m.database.size_mb), `${m.database.databases} databases`);
+    };
+
+    const render = (m: Metrics) => {
+      // A card is null when its query failed; never leave its old number up.
+      tiles.forEach((t) => setText(t, '—'));
+      const slug = root.dataset.project;
+      if (slug) {
+        const p = m.projects?.[slug];
+        if (!p) throw new Error(`no metrics for ${slug}`);
+        renderProject(p);
+      } else {
+        renderCluster(m);
+      }
       first = false;
     };
 
