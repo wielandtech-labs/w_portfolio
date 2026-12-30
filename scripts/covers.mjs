@@ -133,7 +133,7 @@ const covers = {
   // Site-wide Open Graph image (not a case study).
   default: frame('WielandTech', 'BUILT AND RUN BY RAPHAEL WIELAND', bars()),
   'flock-camera-map': frame('Flock camera map', 'LICENSE PLATE READERS · 336K DEVICES', cameras()),
-  'idea-to-loan': frame('Idea to Loan', 'FREE IDEA CHECK · WEB RESEARCH · DRAFT PROPOSAL', proposal()),
+  'idea-to-loan': frame('Idea to Loan', 'FREE IDEA CHECK · WEB RESEARCH · BUSINESS PROPOSAL', proposal()),
 };
 
 for (const [name, svg] of Object.entries(covers)) writeFileSync(join(out, `${name}.svg`), svg);
